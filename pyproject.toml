@@ -1,0 +1,17 @@
+[project]
+name = "miniwob-modernized"
+requires-python = ">=3.9"
+description = "Seeded MiniWoB tasks for local browsers"
+version = "0.1.0"
+dependencies = []
+
+[tool.uv]
+package = false
+offline = true
+
+[tool.ruff]
+line-length = 110
+extend-exclude = ["backend/miniwob-plusplus"]
+
+[tool.ruff.lint]
+select = ["F","E4","E7","E9","I", "UP", "B"]

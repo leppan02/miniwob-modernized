@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Menu Order Task</title>
+<link rel="stylesheet" type="text/css" href="../core/core.css">
+<script src="../core/core.js"></script>
+<script src="../core/jquery-ui/external/jquery/jquery.js"></script>
+
+<style>
+#area { overflow: hidden; }
+#app {
+  height: 122px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+#order-bar {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 6px;
+  border-top: 2px solid #aaa;
+  background: #f5f5f5;
+  font-size: 11px;
+}
+#view-order-btn {
+  font-size: 11px; padding: 2px 5px;
+  white-space: nowrap; flex: 1;
+}
+#submit-btn {
+  font-size: 11px; padding: 2px 8px;
+  white-space: nowrap;
+  background: #e74c3c; color: #fff;
+  border: none; cursor: pointer; border-radius: 3px;
+}
+#submit-btn:hover { background: #c0392b; }
+.screen-header {
+  height: 22px; line-height: 22px;
+  background: #4a90d9; color: #fff;
+  padding: 0 6px; font-size: 12px; font-weight: bold;
+}
+#back-btn { cursor: pointer; margin-right: 6px; font-size: 14px; }
+#back-btn:hover { text-decoration: underline; }
+.list-row {
+  padding: 4px 8px;
+  border-bottom: 1px solid #ddd;
+  font-size: 12px; cursor: pointer;
+}
+.list-row:hover { background: #e8f0fe; }
+#item-detail { padding: 6px 8px; font-size: 12px; }
+#item-detail .field { margin-bottom: 4px; }
+#item-detail .label { color: #666; }
+#add-to-order-btn {
+  margin-top: 6px;
+  font-size: 12px; padding: 3px 10px;
+  background: #27ae60; color: #fff;
+  border: none; cursor: pointer; border-radius: 3px;
+}
+#add-to-order-btn.added { background: #aaa; cursor: default; }
+.order-item { padding: 3px 8px; border-bottom: 1px solid #eee; font-size: 12px; }
+.order-empty { padding: 8px; font-size: 12px; color: #999; text-align: center; }
+</style>
+
+<script>
+core.EPISODE_MAX_TIME = 30000;
+
+var FOOD_CATEGORIES = ['Starters', 'Mains', 'Desserts', 'Drinks', 'Sides'];
+var MENU_ITEMS_BY_CAT = {
+  'Starters':  ['Caesar Salad', 'Spring Rolls', 'Soup of the Day', 'Garlic Bread', 'Chicken Wings', 'Bruschetta'],
+  'Mains':     ['Steak', 'Pasta Carbonara', 'Grilled Salmon', 'Veggie Burger', 'Fish and Chips', 'Pizza Margherita', 'Lamb Chops'],
+  'Desserts':  ['Chocolate Cake', 'Cheesecake', 'Ice Cream', 'Brownie', 'Fruit Tart', 'Tiramisu'],
+  'Drinks':    ['Cola', 'Orange Juice', 'Sparkling Water', 'Coffee', 'Tea', 'Beer'],
+  'Sides':     ['French Fries', 'Coleslaw', 'Mashed Potatoes', 'Steamed Broccoli', 'Onion Rings', 'Garlic Rice']
+};
+
+var catalog = {};
+var order = [];
+var targetItems = [];
+var currentCategory = null;
+
+var isInOrder = function(name) {
+  for (var i = 0; i < order.length; i++) {
+    if (order[i].name === name) return true;
+  }
+  return false;
+};
+
+var updateOrderBtn = function() {
+  $('#view-order-btn').text('View Order (' + order.length + ')');
+};
+
+var showMain = function() {
+  $('#app').html('<div class="screen-header">Menu</div><div id="list"></div>');
+  for (var ci = 0; ci < FOOD_CATEGORIES.length; ci++) {
+    (function(cat) {
+      $('<div class="list-row"></div>').text(cat)
+        .on('click', function() { showCategory(cat); })
+        .appendTo('#list');
+    })(FOOD_CATEGORIES[ci]);
+  }
+};
+
+var showCategory = function(cat) {
+  currentCategory = cat;
+  $('#app').html(
+    '<div class="screen-header"><span id="back-btn">&#8592;</span>' + cat + '</div>' +
+    '<div id="list"></div>'
+  );
+  $('#back-btn').on('click', function() { showMain(); });
+  var items = catalog[cat];
+  for (var ii = 0; ii < items.length; ii++) {
+    (function(item) {
+      $('<div class="list-row"></div>')
+        .text(item.name + ' - $' + item.price)
+        .on('click', function() { showItem(cat, item); })
+        .appendTo('#list');
+    })(items[ii]);
+  }
+};
+
+var showItem = function(cat, item) {
+  var inOrder = isInOrder(item.name);
+  $('#app').html(
+    '<div class="screen-header"><span id="back-btn">&#8592;</span>' + item.name + '</div>' +
+    '<div id="item-detail">' +
+      '<div class="field"><span class="label">Category: </span>' + cat + '</div>' +
+      '<div class="field"><span class="label">Price: </span>$' + item.price + '</div>' +
+      '<button id="add-to-order-btn" class="' + (inOrder ? 'added' : '') + '">' +
+        (inOrder ? 'Added' : 'Add to Order') +
+      '</button>' +
+    '</div>'
+  );
+  $('#back-btn').on('click', function() { showCategory(cat); });
+  if (!inOrder) {
+    $('#add-to-order-btn').on('click', function() {
+      order.push({ name: item.name, price: item.price });
+      $(this).text('Added').addClass('added').off('click');
+      updateOrderBtn();
+    });
+  }
+};
+
+var showOrder = function() {
+  var content = '';
+  if (order.length === 0) {
+    content = '<div class="order-empty">No items ordered</div>';
+  } else {
+    for (var i = 0; i < order.length; i++) {
+      content += '<div class="order-item">' + order[i].name + ' - $' + order[i].price + '</div>';
+    }
+  }
+  $('#app').html(
+    '<div class="screen-header"><span id="back-btn">&#8592;</span>Your Order</div>' +
+    '<div id="order-list">' + content + '</div>'
+  );
+  $('#back-btn').on('click', function() { showMain(); });
+};
+
+var genProblem = function() {
+  order = [];
+  catalog = {};
+  targetItems = [];
+
+  for (var ci = 0; ci < FOOD_CATEGORIES.length; ci++) {
+    var cat = FOOD_CATEGORIES[ci];
+    var pool = core.shuffle(MENU_ITEMS_BY_CAT[cat].slice());
+    var count = core.randi(4, pool.length + 1);
+    catalog[cat] = [];
+    for (var ii = 0; ii < count; ii++) {
+      catalog[cat].push({ name: pool[ii], price: core.randi(4, 31) });
+    }
+  }
+
+  // Pick 2-3 target items from different categories
+  var shuffledCats = core.shuffle(FOOD_CATEGORIES.slice());
+  var numTargets = core.randi(2, 4);
+  for (var ti = 0; ti < numTargets; ti++) {
+    var cat = shuffledCats[ti];
+    var item = core.sample(catalog[cat]);
+    targetItems.push({ name: item.name });
+  }
+
+  // Build query
+  var itemNames = [];
+  for (var ni = 0; ni < targetItems.length; ni++) {
+    itemNames.push('<b>' + targetItems[ni].name + '</b>');
+  }
+  var queryText = 'Order ';
+  if (itemNames.length === 1) {
+    queryText += itemNames[0];
+  } else if (itemNames.length === 2) {
+    queryText += itemNames[0] + ' and ' + itemNames[1];
+  } else {
+    queryText += itemNames.slice(0, -1).join(', ') + ', and ' + itemNames[itemNames.length - 1];
+  }
+  queryText += ' and place the order.';
+  $('#query').html(queryText);
+
+  $('#area').html(
+    '<div id="app"></div>' +
+    '<div id="order-bar">' +
+      '<button id="view-order-btn">View Order (0)</button>' +
+      '<button id="submit-btn">Place Order</button>' +
+    '</div>'
+  );
+
+  showMain();
+
+  $('#area').off('click');
+  $('#area').on('click', '#view-order-btn', function() { showOrder(); });
+  $('#area').on('click', '#submit-btn', function() {
+    var allPresent = true;
+    for (var i = 0; i < targetItems.length; i++) {
+      if (!isInOrder(targetItems[i].name)) { allPresent = false; break; }
+    }
+    var hasWrong = false;
+    for (var j = 0; j < order.length; j++) {
+      var inTarget = false;
+      for (var k = 0; k < targetItems.length; k++) {
+        if (order[j].name === targetItems[k].name) { inTarget = true; break; }
+      }
+      if (!inTarget) { hasWrong = true; break; }
+    }
+    var reward = hasWrong ? 0 : (allPresent ? 1 : -1);
+    core.endEpisode(reward, allPresent && !hasWrong);
+  });
+};
+
+window.onload = function() { core.startEpisode(); };
+</script>
+</head>
+<body>
+<div id="wrap">
+  <div id="query"></div>
+  <div id="area"></div>
+</div>
+</body>
+</html>

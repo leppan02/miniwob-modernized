@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Course Registration Task</title>
+<link rel="stylesheet" type="text/css" href="../core/core.css">
+<script src="../core/core.js"></script>
+<script src="../core/jquery-ui/external/jquery/jquery.js"></script>
+
+<style>
+#area {
+  overflow: hidden;
+}
+#app {
+  height: 122px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+#submit-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-top: 2px solid #aaa;
+  background: #f5f5f5;
+  font-size: 12px;
+}
+#val-input { flex: 1; font-size: 12px; min-width: 0; width: auto !important; }
+#submit-btn { font-size: 12px; padding: 2px 8px; white-space: nowrap; }
+
+.screen-header {
+  height: 22px; line-height: 22px;
+  background: #4a90d9; color: #fff;
+  padding: 0 6px; font-size: 12px; font-weight: bold;
+  position: sticky; top: 0; z-index: 2;
+}
+#back-btn {
+  cursor: pointer; margin-right: 6px; font-size: 14px;
+}
+#back-btn:hover { text-decoration: underline; }
+
+.list-row {
+  padding: 4px 8px;
+  border-bottom: 1px solid #ddd;
+  font-size: 12px;
+  cursor: pointer;
+}
+.list-row:hover { background: #e8f0fe; }
+
+#course-table {
+  width: 100%; font-size: 11px; border-collapse: collapse; table-layout: fixed;
+}
+#course-table col.col-code  { width: 55%; }
+#course-table col.col-seats { width: 45%; }
+#course-table thead tr {
+  position: sticky; top: 22px; z-index: 1;
+}
+#course-table th {
+  background: #eee; padding: 3px 4px;
+  border-bottom: 2px solid #bbb; text-align: left;
+  overflow: hidden; white-space: nowrap;
+}
+#course-table td {
+  padding: 3px 4px; border-bottom: 1px solid #eee;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+</style>
+
+<script>
+core.EPISODE_MAX_TIME = 20000;
+
+var DEPARTMENTS = ['Computer Science', 'Mathematics', 'Physics', 'Biology', 'Chemistry'];
+var DEPT_ABBREVS = { 'Computer Science': 'CS', 'Mathematics': 'MA', 'Physics': 'PH', 'Biology': 'BI', 'Chemistry': 'CH' };
+var COURSE_NAMES = [
+  'Algorithms', 'Data Structures', 'Calculus I', 'Linear Algebra', 'Statistics',
+  'Mechanics', 'Thermodynamics', 'Genetics', 'Ecology', 'Organic Chemistry',
+  'Databases', 'Networking', 'Topology', 'Number Theory', 'Quantum Physics',
+  'Cell Biology', 'Biochemistry', 'AI Fundamentals', 'Probability', 'Electromagnetism',
+  'Molecular Biology', 'Discrete Math', 'Compiler Design', 'Fluid Mechanics', 'Analytical Chemistry'
+];
+
+var showMain = function(catalog) {
+  $('#app').html(
+    '<div class="screen-header">Departments</div>' +
+    '<div id="dept-list"></div>'
+  );
+  for (var di = 0; di < DEPARTMENTS.length; di++) {
+    (function(dept) {
+      var row = $('<div class="list-row"></div>').text(dept);
+      row.on('click', function() { showDept(catalog, dept); });
+      $('#dept-list').append(row);
+    })(DEPARTMENTS[di]);
+  }
+};
+
+var showDept = function(catalog, dept) {
+  var courses = catalog[dept];
+  var rows = '';
+  for (var i = 0; i < courses.length; i++) {
+    var c = courses[i];
+    rows += '<tr><td>' + c.code + '</td><td>' + c.seats + '</td></tr>';
+  }
+  $('#app').html(
+    '<div class="screen-header"><span id="back-btn">&#8592;</span>' + dept + '</div>' +
+    '<table id="course-table">' +
+      '<colgroup><col class="col-code"><col class="col-seats"></colgroup>' +
+      '<thead><tr><th>Code</th><th>Seats</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody>' +
+    '</table>'
+  );
+  $('#back-btn').on('click', function() { showMain(catalog); });
+};
+
+var genProblem = function() {
+  $('#area').html(
+    '<div id="app"></div>' +
+    '<div id="submit-bar">' +
+      '<span>Code:</span>' +
+      '<input type="text" id="val-input" placeholder="...">' +
+      '<button id="submit-btn">Submit</button>' +
+    '</div>'
+  );
+
+  var shuffledNames = core.shuffle(COURSE_NAMES.slice());
+  var catalog = {};
+  var idx = 0;
+  for (var d = 0; d < DEPARTMENTS.length; d++) {
+    var dept = DEPARTMENTS[d];
+    var abbrev = DEPT_ABBREVS[dept];
+    var count = core.randi(4, 6);
+    catalog[dept] = [];
+    for (var c = 0; c < count; c++) {
+      catalog[dept].push({
+        name: shuffledNames[idx % shuffledNames.length],
+        code: abbrev + core.randi(100, 499),
+        credits: core.randi(2, 5),
+        seats: core.randi(0, 30)
+      });
+      idx++;
+    }
+  }
+
+  var targetDept = core.sample(DEPARTMENTS);
+  var courses = catalog[targetDept];
+  var targetCourse = courses[0];
+  for (var i = 1; i < courses.length; i++) {
+    if (courses[i].seats > targetCourse.seats) {
+      targetCourse = courses[i];
+    }
+  }
+
+  $('#query').html(
+    'Find the code of the course with the most available seats in <b>' + targetDept + '</b> and submit it.'
+  );
+
+  showMain(catalog);
+
+  $('#submit-btn').on('click', function() {
+    var val = $('#val-input').val().trim();
+    if (val === targetCourse.code) {
+      core.endEpisode(1, true);
+    } else {
+      core.endEpisode(-1, false);
+    }
+  });
+};
+
+window.onload = function() { core.startEpisode(); };
+</script>
+</head>
+<body>
+<div id="wrap">
+  <div id="query"></div>
+  <div id="area"></div>
+</div>
+</body>
+</html>

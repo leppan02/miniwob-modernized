@@ -1,0 +1,19 @@
+* { accent-color: #08766e; }
+body { margin:0; background:#edf2f4; color:#192d39; font:14px/1.45 system-ui,sans-serif; }
+#wrap { width:400px; max-width:100%; }
+#query { box-sizing:border-box; height:50px; padding:6px 12px; overflow:auto; font-size:13px; background:#ffe589; }
+#area { box-sizing:border-box; background:white; margin:10px; padding:14px; border-radius:9px;
+  border:1px solid #ccdadd; min-height:314px; }
+#area:has(> svg), #area:has(> canvas) { margin:0; padding:0; border:0; }
+#area button:not(.ui-button,.ql-toolbar button), #area input[type=submit] {
+  background:#08766e; color:white; border:0; border-radius:5px; padding:5px 10px; cursor:pointer;
+}
+#area button:hover { filter:brightness(1.12); }
+#area input:is([type=text],[type=password]), select, textarea {
+  border:1px solid #a0b5bf; border-radius:4px; padding:5px; max-width:100%; box-sizing:border-box;
+}
+#area label { cursor:pointer; }
+#area a { color:#00665c; }
+#area #app { height:235px; }
+.bold { font-weight:700; }
+#area #pagination button:disabled { background:#e1eceb; color:#125b57; }

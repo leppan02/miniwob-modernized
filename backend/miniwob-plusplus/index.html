@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniWoB · Local tasks</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eff4f5;color:#182e33;font:15px system-ui,sans-serif}
+main{max-width:860px;margin:7vh auto;padding:20px}
+h1{font-size:30px;letter-spacing:-1px;margin:0 0 26px}
+section{display:flex;gap:28px;flex-wrap:wrap}
+form{flex:1;min-width:230px}
+label,small{display:block;font-weight:650;color:#426167;margin:0 0 6px}
+input,select,button{font:inherit;padding:10px;border:1px solid #b1c6ca;border-radius:6px;width:100%;margin-bottom:16px;background:white}
+button{background:#08695e;border:none;cursor:pointer;color:white;font-weight:600}
+iframe{border:none;box-shadow:0 4px 22px #25373d16;background:white;border-radius:9px}
+output{font-size:19px;font-weight:600}
+a{color:#08695e}
+</style>
+<main><h1>MiniWoB <span style="font-weight:400">/ Local tasks</span></h1>
+<section><form>
+<label for="task">Task</label><select id="task"></select>
+<label for="seed">Seed</label><input id="seed" type="number" step="1" required>
+<button>Start or reset</button>
+<small>Episode</small><output aria-live="polite"></output>
+<p><a href="LICENSES/">Third-party licenses</a></p></form>
+<iframe width="400" height="400" title="Task"></iframe></section></main>
+<script>
+const frame = document.querySelector('iframe');
+const task = document.querySelector('#task');
+const seed = document.querySelector('#seed');
+const statusLine = document.querySelector('output');
+const params = new URLSearchParams(location.search);
+for (const name of [
+  "ascending-numbers.html",
+  "book-flight-nodelay.html",
+  "buy-ticket.html",
+  "choose-date-nodelay.html",
+  "click-button-sequence.html",
+  "click-button.html",
+  "click-checkboxes-large.html",
+  "click-checkboxes-soft.html",
+  "click-checkboxes-transfer.html",
+  "click-checkboxes.html",
+  "click-collapsible-2-nodelay.html",
+  "click-collapsible-nodelay.html",
+  "click-dialog-2.html",
+  "click-dialog.html",
+  "click-link.html",
+  "click-menu-2.html",
+  "click-menu.html",
+  "click-option.html",
+  "click-pie-nodelay.html",
+  "click-scroll-list.html",
+  "click-tab-2-easy.html",
+  "click-tab-2-hard.html",
+  "click-tab-2-medium.html",
+  "click-tab-2.html",
+  "click-tab.html",
+  "click-test-2.html",
+  "click-test-transfer.html",
+  "click-test.html",
+  "click-widget.html",
+  "count-sides.html",
+  "enter-password.html",
+  "enter-text-2.html",
+  "enter-text-dynamic.html",
+  "enter-text.html",
+  "find-greatest.html",
+  "find-word.html",
+  "focus-text-2.html",
+  "focus-text.html",
+  "form-sequence-2.html",
+  "form-sequence-3.html",
+  "form-sequence.html",
+  "generate-number.html",
+  "guess-number.html",
+  "highlight-text-2.html",
+  "highlight-text.html",
+  "login-user-popup.html",
+  "login-user.html",
+  "multi-layouts.html",
+  "multi-orderings.html",
+  "navigate-tree.html",
+  "odd-or-even.html",
+  "order-food.html",
+  "phone-book.html",
+  "read-table-2.html",
+  "read-table.html",
+  "resize-textarea.html",
+  "scroll-text-2.html",
+  "scroll-text.html",
+  "search-engine.html",
+  "sign-agreement.html",
+  "simple-algebra.html",
+  "simple-arithmetic.html",
+  "text-editor.html",
+  "text-transform.html",
+  "visual-addition.html",
+  "book-isbn.html",
+  "course-registration.html",
+  "employee-lookup.html",
+  "expense-report.html",
+  "find-product-accessory.html",
+  "find-product-id.html",
+  "flight-search.html",
+  "hotel-search.html",
+  "menu-order.html",
+  "price-comparison.html",
+  "recipe-finder.html",
+  "shopping-cart.html",
+  "stock-lookup.html",
+  "click-accuracy.html"
+]) task.add(new Option(name.slice(0,-5), name));
+task.value = params.get('task') || 'click-button.html';
+if (!task.value) task.selectedIndex = 0;
+seed.value = Number(params.get('seed') ?? 42);
+function start() {
+  statusLine.value = 'Loading…';
+  frame.src = 'miniwob/' + task.value + '?seed=' + seed.value;
+}
+document.querySelector('form').onsubmit = event => { event.preventDefault(); start(); };
+frame.onload = () => {
+  const page = frame.contentDocument.documentElement;
+  function update() {
+    const {reward, ready} = page.dataset;
+    statusLine.value = reward !== undefined ? 'Finished · Reward ' + reward : ready ? 'In progress' : 'Waiting';
+  }
+  new MutationObserver(update).observe(page,{attributes:true});
+  update();
+};
+start();
+</script>
+</html>

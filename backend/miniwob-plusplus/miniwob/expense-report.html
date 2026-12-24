@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Expense Report Task</title>
+<link rel="stylesheet" type="text/css" href="../core/core.css">
+<script src="../core/core.js"></script>
+<script src="../core/jquery-ui/external/jquery/jquery.js"></script>
+
+<style>
+#area {
+  overflow: hidden;
+}
+#app {
+  height: 122px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+#submit-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-top: 2px solid #aaa;
+  background: #f5f5f5;
+  font-size: 12px;
+}
+#val-input { flex: 1; font-size: 12px; min-width: 0; width: auto !important; }
+#submit-btn { font-size: 12px; padding: 2px 8px; white-space: nowrap; }
+
+.screen-header {
+  height: 22px; line-height: 22px;
+  background: #4a90d9; color: #fff;
+  padding: 0 6px; font-size: 12px; font-weight: bold;
+}
+#back-btn {
+  cursor: pointer; margin-right: 6px; font-size: 14px;
+}
+#back-btn:hover { text-decoration: underline; }
+
+.list-row {
+  padding: 4px 8px;
+  border-bottom: 1px solid #ddd;
+  font-size: 12px;
+  cursor: pointer;
+}
+.list-row:hover { background: #e8f0fe; }
+
+.screen-header { position: sticky; top: 0; z-index: 2; }
+#expense-table { width: 100%; font-size: 11px; border-collapse: collapse; table-layout: fixed; }
+#expense-table col.col-desc   { width: 72%; }
+#expense-table col.col-amount { width: 28%; }
+#expense-table thead tr { position: sticky; top: 22px; z-index: 1; }
+#expense-table th {
+  background: #eee; padding: 3px 4px;
+  border-bottom: 2px solid #bbb; text-align: left;
+  white-space: nowrap; overflow: hidden;
+}
+#expense-table td {
+  padding: 3px 4px; border-bottom: 1px solid #eee;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+</style>
+
+<script>
+core.EPISODE_MAX_TIME = 20000;
+
+var CATEGORIES = ['Travel', 'Meals', 'Office Supplies', 'Software', 'Marketing'];
+var EXPENSE_DESCS_BY_CAT = {
+  'Travel':          ['Flight tickets', 'Hotel stay', 'Taxi rides', 'Car rental', 'Train pass', 'Parking fees'],
+  'Meals':           ['Team lunch', 'Client dinner', 'Coffee', 'Breakfast meeting', 'Catering', 'Snacks'],
+  'Office Supplies': ['Pens and paper', 'Printer ink', 'Notebooks', 'Stapler', 'Folders', 'Tape'],
+  'Software':        ['Software license', 'Cloud storage', 'Dev tools', 'Antivirus', 'SaaS subscription', 'API credits'],
+  'Marketing':       ['Ad campaign', 'Flyers', 'Social media ads', 'Banner design', 'Email campaign', 'Trade show booth']
+};
+
+var showMain = function(catalog) {
+  $('#app').html(
+    '<div class="screen-header">Categories</div>' +
+    '<div id="cat-list"></div>'
+  );
+  for (var ci = 0; ci < CATEGORIES.length; ci++) {
+    (function(cat) {
+      var row = $('<div class="list-row"></div>').text(cat);
+      row.on('click', function() { showCategory(catalog, cat); });
+      $('#cat-list').append(row);
+    })(CATEGORIES[ci]);
+  }
+};
+
+var showCategory = function(catalog, cat) {
+  var items = catalog[cat];
+  var rows = '';
+  for (var i = 0; i < items.length; i++) {
+    rows += '<tr><td>' + items[i].description + '</td><td>$' + items[i].amount + '</td></tr>';
+  }
+  $('#app').html(
+    '<div class="screen-header"><span id="back-btn">&#8592;</span>' + cat + '</div>' +
+    '<table id="expense-table">' +
+      '<colgroup><col class="col-desc"><col class="col-amount"></colgroup>' +
+      '<thead><tr><th>Description</th><th>Amount</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody>' +
+    '</table>'
+  );
+  $('#back-btn').on('click', function() { showMain(catalog); });
+};
+
+var genProblem = function() {
+  $('#area').html(
+    '<div id="app"></div>' +
+    '<div id="submit-bar">' +
+      '<span>Total: $</span>' +
+      '<input type="text" id="val-input" placeholder="0">' +
+      '<button id="submit-btn">Submit</button>' +
+    '</div>'
+  );
+
+  var catalog = {};
+  for (var c = 0; c < CATEGORIES.length; c++) {
+    var cat = CATEGORIES[c];
+    var pool = core.shuffle(EXPENSE_DESCS_BY_CAT[cat].slice());
+    var count = core.randi(3, pool.length + 1);
+    catalog[cat] = [];
+    for (var e = 0; e < count; e++) {
+      catalog[cat].push({ description: pool[e], amount: core.randi(5, 200) });
+    }
+  }
+
+  var targetCategory = core.sample(CATEGORIES);
+  var items = catalog[targetCategory];
+  var total = 0;
+  for (var i = 0; i < items.length; i++) {
+    total += items[i].amount;
+  }
+
+  $('#query').html(
+    'What is the total amount spent on <b>' + targetCategory + '</b>? Submit the sum.'
+  );
+
+  showMain(catalog);
+
+  $('#submit-btn').on('click', function() {
+    var val = $('#val-input').val().trim();
+    if (val === String(total)) {
+      core.endEpisode(1, true);
+    } else {
+      core.endEpisode(-1, false);
+    }
+  });
+};
+
+window.onload = function() { core.startEpisode(); };
+</script>
+</head>
+<body>
+<div id="wrap">
+  <div id="query"></div>
+  <div id="area"></div>
+</div>
+</body>
+</html>

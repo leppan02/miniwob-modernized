@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Find Product Accessory Task</title>
+<link rel="stylesheet" type="text/css" href="../core/core.css">
+<script src="../core/core.js"></script>
+<script src="../core/jquery-ui/external/jquery/jquery.js"></script>
+
+<style>
+#area { overflow: hidden; }
+#app {
+  height: 122px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+#submit-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-top: 2px solid #aaa;
+  background: #f5f5f5;
+  font-size: 12px;
+}
+#id-input { flex: 1; font-size: 12px; min-width: 0; width: auto !important; }
+#submit-btn { font-size: 12px; padding: 2px 8px; white-space: nowrap; }
+
+.screen-header {
+  height: 22px; line-height: 22px;
+  background: #4a90d9; color: #fff;
+  padding: 0 6px; font-size: 12px; font-weight: bold;
+}
+#back-btn {
+  cursor: pointer; margin-right: 6px; font-size: 14px;
+}
+#back-btn:hover { text-decoration: underline; }
+
+.list-row {
+  padding: 4px 8px;
+  border-bottom: 1px solid #ddd;
+  cursor: pointer; font-size: 12px;
+}
+.list-row:hover { background: #e8f0fe; }
+
+#product-detail { padding: 6px 8px; font-size: 12px; }
+#product-detail .field { margin-bottom: 4px; }
+#product-detail .label { color: #666; }
+#product-detail .accessory-value { font-weight: bold; color: #c0392b; }
+</style>
+
+<script>
+core.EPISODE_MAX_TIME = 20000;
+
+var PRODUCT_NAMES = [
+  'Widget Pro', 'Gadget Ultra', 'Device Plus', 'Tool Max', 'System Core',
+  'Unit Base', 'Power Kit', 'Nano Drive', 'Turbo Pack', 'Alpha Gear',
+  'Beta Module', 'Delta Sensor', 'Sigma Board', 'Omega Link', 'Flux Core',
+  'Hydra Pack', 'Vortex Unit', 'Apex Drive', 'Prime Kit', 'Nova Board'
+];
+var ACCESSORY_NAMES = [
+  'USB Cable', 'Power Adapter', 'HDMI Cable', 'Carrying Case',
+  'Bluetooth Dongle', 'Memory Card', 'Docking Station', 'Screen Protector',
+  'Stylus Pen', 'Wireless Charger', 'Cooling Pad', 'Cable Organizer'
+];
+var PRODUCT_CATEGORIES = ['Electronics', 'Tools', 'Software', 'Hardware'];
+var ALL_CATEGORIES = PRODUCT_CATEGORIES.concat(['Accessories']);
+
+var showMain = function(catalog) {
+  $('#app').html('<div class="screen-header">Categories</div><div id="list"></div>');
+  for (var ci = 0; ci < ALL_CATEGORIES.length; ci++) {
+    (function(cat) {
+      var row = $('<div class="list-row"></div>').text(cat);
+      row.on('click', function() { showCategory(catalog, cat); });
+      $('#list').append(row);
+    })(ALL_CATEGORIES[ci]);
+  }
+};
+
+var showCategory = function(catalog, cat) {
+  $('#app').html(
+    '<div class="screen-header"><span id="back-btn">&#8592;</span>' + cat + '</div>' +
+    '<div id="list"></div>'
+  );
+  $('#back-btn').on('click', function() { showMain(catalog); });
+  var prods = catalog[cat];
+  for (var pi = 0; pi < prods.length; pi++) {
+    (function(product) {
+      var row = $('<div class="list-row"></div>').text(product.name);
+      row.on('click', function() { showProduct(catalog, cat, product); });
+      $('#list').append(row);
+    })(prods[pi]);
+  }
+};
+
+var showProduct = function(catalog, cat, product) {
+  var accessoryField = product.accessory
+    ? '<div class="field"><span class="label">Required accessory: </span><span class="accessory-value">' + product.accessory + '</span></div>'
+    : '';
+  $('#app').html(
+    '<div class="screen-header"><span id="back-btn">&#8592;</span>' + product.name + '</div>' +
+    '<div id="product-detail">' +
+      '<div class="field"><span class="label">Category: </span>' + cat + '</div>' +
+      '<div class="field"><span class="label">Price: </span>$' + product.price + '</div>' +
+      '<div class="field"><span class="label">ID: </span>' + product.id + '</div>' +
+      accessoryField +
+    '</div>'
+  );
+  $('#back-btn').on('click', function() { showCategory(catalog, cat); });
+};
+
+var genProblem = function() {
+  $('#area').html(
+    '<div id="app"></div>' +
+    '<div id="submit-bar">' +
+      '<span>ID:</span>' +
+      '<input type="text" id="id-input" placeholder="...">' +
+      '<button id="submit-btn">Submit</button>' +
+    '</div>'
+  );
+
+  // Generate accessories as products in the Accessories category
+  var accNames = core.shuffle(ACCESSORY_NAMES.slice()).slice(0, 6);
+  var accessoryProducts = [];
+  for (var a = 0; a < accNames.length; a++) {
+    accessoryProducts.push({
+      name: accNames[a],
+      price: core.randi(5, 50),
+      id: core.randi(100, 1000)
+    });
+  }
+
+  // Generate products for non-accessory categories, each linked to an accessory
+  var catalog = { 'Accessories': accessoryProducts };
+  var shuffled = core.shuffle(PRODUCT_NAMES.slice());
+  var idx = 0;
+  for (var c = 0; c < PRODUCT_CATEGORIES.length; c++) {
+    var cat = PRODUCT_CATEGORIES[c];
+    catalog[cat] = [];
+    var count = core.randi(3, 5);
+    for (var p = 0; p < count; p++) {
+      var linkedAccessory = core.sample(accessoryProducts);
+      catalog[cat].push({
+        name: shuffled[idx % shuffled.length],
+        price: core.randi(5, 100),
+        id: core.randi(100, 1000),
+        accessory: linkedAccessory.name
+      });
+      idx++;
+    }
+  }
+
+  // Pick a random target product
+  var targetCategory = core.sample(PRODUCT_CATEGORIES);
+  var targetProduct = core.sample(catalog[targetCategory]);
+  var targetAccessory = null;
+  for (var ai = 0; ai < accessoryProducts.length; ai++) {
+    if (accessoryProducts[ai].name === targetProduct.accessory) {
+      targetAccessory = accessoryProducts[ai];
+      break;
+    }
+  }
+
+  $('#query').html(
+    'Find the ID of the required accessory for <b>' + targetProduct.name +
+    '</b> in <b>' + targetCategory + '</b> and submit it.'
+  );
+
+  showMain(catalog);
+
+  $('#submit-btn').on('click', function() {
+    var val = $('#id-input').val().trim();
+    if (val === String(targetAccessory.id)) {
+      core.endEpisode(1, true);
+    } else {
+      core.endEpisode(-1, false);
+    }
+  });
+};
+
+window.onload = function() { core.startEpisode(); };
+</script>
+</head>
+<body>
+<div id="wrap">
+  <div id="query"></div>
+  <div id="area"></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Click Accuracy Task</title>
+<link rel="stylesheet" type="text/css" href="../core/core.css">
+<style>
+#area {
+  padding: 6px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.cell {
+  display: inline-block;
+  margin: 1px;
+  vertical-align: middle;
+  text-align: center;
+}
+.cell button {
+  font-size: 10px;
+  padding: 1px 4px;
+  margin: 0;
+  cursor: pointer;
+  line-height: 1.2;
+}
+.cell a {
+  display: inline-block;
+  padding: 1px 3px;
+  color: #0645ad;
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 11px;
+}
+.cell a:hover { color: #e74c3c; }
+</style>
+<script src="../core/core.js"></script>
+<script src="../core/d3.v3.min.js"></script>
+<script>
+var BUTTON_LABELS = [
+  'OK', 'Go', 'Run', 'Save', 'Open', 'Edit', 'Done', 'Send',
+  'New', 'Add', 'Set', 'Try', 'Buy', 'Get', 'Up', 'Down'
+];
+var LINK_LABELS = [
+  'home', 'about', 'help', 'login', 'docs', 'info', 'news',
+  'shop', 'blog', 'tags', 'more', 'next', 'prev', 'wiki'
+];
+
+var TYPE_NAMES = { button: 'button', link: 'link' };
+
+var NUM_ELEMENTS = 14;
+
+var genProblem = function() {
+  var area = d3.select('#area');
+  area.html('');
+
+  var elements = [];
+  for (var i = 0; i < NUM_ELEMENTS; i++) {
+    var t = core.sample(['button', 'link']);
+    var label;
+    var cell = area.append('span').attr('class', 'cell');
+    if (t === 'button') {
+      label = core.sample(BUTTON_LABELS);
+      cell.append('button').attr('data-type', 'button').attr('data-label', label).html(label);
+    } else {
+      label = core.sample(LINK_LABELS);
+      cell.append('a').attr('data-type', 'link').attr('data-label', label).html(label);
+    }
+    elements.push({ type: t, label: label });
+
+    // occasional line break to vary layout
+    if (core.randf(0, 1) < 0.15) area.append('br');
+  }
+
+  // pick a target that is unique among same-type elements
+  var target = null;
+  var shuffled = core.shuffle(elements.slice());
+  for (var k = 0; k < shuffled.length; k++) {
+    var c = shuffled[k];
+    var count = 0;
+    for (var j = 0; j < elements.length; j++) {
+      if (elements[j].type === c.type && elements[j].label === c.label) count++;
+    }
+    if (count === 1) { target = c; break; }
+  }
+  if (!target) target = shuffled[0];
+
+  d3.select('#query').html('Click on the "' + target.label + '" ' + TYPE_NAMES[target.type] + '.');
+
+  d3.selectAll('#area button, #area a').on('click', function() {
+    var t = this.getAttribute('data-type');
+    var l = this.getAttribute('data-label');
+    var ok = (t === target.type && l === target.label);
+    var r = ok ? 1.0 : -1.0;
+    core.endEpisode(r, ok);
+  });
+};
+
+window.onload = function() { core.startEpisode(); };
+</script>
+</head>
+<body>
+<div id="wrap">
+  <div id="query"></div>
+  <div id="area"></div>
+</div>
+</body>
+</html>

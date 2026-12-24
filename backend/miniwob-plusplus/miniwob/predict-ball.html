@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Predict Ball Task</title>
+<!-- stylesheets -->
+<link rel="stylesheet" type="text/css" href="../core/core.css">
+<!-- JS -->
+<script src="../core/core.js"></script>
+<script src="../core/d3.v3.min.js"></script>
+
+<style>
+#area_svg { width: 160px; height: 160px; }
+</style>
+
+<script>
+var WIDTH = 160;
+var HEIGHT = 160;
+var BALL_RADIUS = 8;
+var MIN_SPEED = 20;
+var MAX_SPEED = 50;
+var MAX_TURNS = 6;
+var MAX_DISTANCE = 60;
+
+core.EPISODE_MAX_TIME = 30000;
+
+var ballX, ballY, ballVX, ballVY;
+var currentTurn, totalReward, waitingForClick;
+
+var stepBall = function() {
+  var newX = ballX + ballVX;
+  var newY = ballY + ballVY;
+
+  if (newX < BALL_RADIUS) {
+    newX = 2 * BALL_RADIUS - newX;
+    ballVX = -ballVX;
+  } else if (newX > WIDTH - BALL_RADIUS) {
+    newX = 2 * (WIDTH - BALL_RADIUS) - newX;
+    ballVX = -ballVX;
+  }
+
+  if (newY < BALL_RADIUS) {
+    newY = 2 * BALL_RADIUS - newY;
+    ballVY = -ballVY;
+  } else if (newY > HEIGHT - BALL_RADIUS) {
+    newY = 2 * (HEIGHT - BALL_RADIUS) - newY;
+    ballVY = -ballVY;
+  }
+
+  ballX = newX;
+  ballY = newY;
+};
+
+var completeTurn = function(svg, turnReward) {
+  svg.selectAll('.click-marker').remove();
+
+  var feedbackColor = turnReward >= 0 ? 'green' : 'red';
+  var feedbackSign = turnReward >= 0 ? '+' : '';
+  svg.append('text')
+    .attr('class', 'feedback')
+    .attr('x', Math.min(ballX + BALL_RADIUS + 2, WIDTH - 30))
+    .attr('y', Math.max(ballY - BALL_RADIUS, 12))
+    .attr('font-size', '8px')
+    .attr('fill', feedbackColor)
+    .text(feedbackSign + turnReward.toFixed(2));
+
+  currentTurn++;
+  d3.select('#turn-label')
+    .text('Turn: ' + Math.min(currentTurn + 1, MAX_TURNS) + ' / ' + MAX_TURNS);
+
+  if (currentTurn >= MAX_TURNS) {
+    var averageReward = totalReward / MAX_TURNS;
+    var finalReward = Math.max(-1, Math.min(1, averageReward));
+    setTimeout(function() {
+      core.endEpisode(finalReward, false);
+    }, 500);
+  } else {
+    setTimeout(function() {
+      svg.selectAll('.feedback').remove();
+      waitingForClick = true;
+    }, 500);
+  }
+};
+
+var handleClick = function() {
+  if (!waitingForClick) return;
+  waitingForClick = false;
+
+  var svg = d3.select('svg');
+  var clickX = d3.event.offsetX;
+  var clickY = d3.event.offsetY;
+
+  // Draw click marker
+  svg.append('circle')
+    .attr('class', 'click-marker')
+    .attr('cx', clickX)
+    .attr('cy', clickY)
+    .attr('r', 4)
+    .attr('fill', 'none')
+    .attr('stroke', 'blue')
+    .attr('stroke-width', 2);
+
+  // Move ball to next position
+  stepBall();
+
+  // Compute distance between click and actual new ball position
+  var dx = clickX - ballX;
+  var dy = clickY - ballY;
+  var distance = Math.sqrt(dx * dx + dy * dy);
+
+  // Compute turn reward
+  var turnReward;
+  if (distance < MAX_DISTANCE) {
+    turnReward = (MAX_DISTANCE - distance) / MAX_DISTANCE;
+  } else {
+    turnReward = -1;
+  }
+  totalReward += turnReward;
+
+  // Move ball instantly to new position
+  d3.select('#ball')
+    .attr('cx', ballX)
+    .attr('cy', ballY);
+  completeTurn(svg, turnReward);
+};
+
+var genProblem = function() {
+  var svg = d3.select('svg');
+  svg.selectAll('*').remove();
+
+  // Initialize ball at random position
+  ballX = core.randf(BALL_RADIUS, WIDTH - BALL_RADIUS);
+  ballY = core.randf(BALL_RADIUS, HEIGHT - BALL_RADIUS);
+
+  // Random velocity with random direction
+  ballVX = (core.randi(0, 2) === 0 ? 1 : -1) * core.randf(MIN_SPEED, MAX_SPEED);
+  ballVY = (core.randi(0, 2) === 0 ? 1 : -1) * core.randf(MIN_SPEED, MAX_SPEED);
+
+  currentTurn = 0;
+  totalReward = 0;
+  waitingForClick = true;
+
+  // Draw ball
+  svg.append('circle')
+    .attr('id', 'ball')
+    .attr('cx', ballX)
+    .attr('cy', ballY)
+    .attr('r', BALL_RADIUS)
+    .attr('fill', '#e74c3c');
+
+  // Turn counter
+  svg.append('text')
+    .attr('id', 'turn-label')
+    .attr('x', 5)
+    .attr('y', 12)
+    .attr('font-size', '10px')
+    .attr('fill', '#333')
+    .text('Turn: 1 / ' + MAX_TURNS);
+
+  svg.on('click', handleClick);
+};
+
+window.onload = function() {
+  core.startEpisode();
+}
+</script>
+</head>
+<body>
+<div id="wrap">
+  <div id="query">Click where the ball will be after it moves. Predict 6 moves.</div>
+  <div id="area">
+    <svg id="area_svg"></svg>
+  </div>
+</div>
+</body>
+</html>

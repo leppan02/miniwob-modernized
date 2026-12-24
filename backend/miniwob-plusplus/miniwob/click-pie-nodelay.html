@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Pie menu</title>
+<link rel="stylesheet" href="../core/core.css">
+<script src="../core/core.js"></script>
+<style>
+#area { display:grid; place-items:center; }
+#area button { grid-area:1/1; width:58px; height:58px; border-radius:50% !important; font-size:20px; }
+#area #open { background:#263d50; }
+</style>
+<div id="wrap"><div id="query"></div><div id="area">
+  <button id="open" aria-expanded="false" aria-label="Toggle menu">+</button>
+</div></div>
+<script>
+function genProblem() {
+  const labels = core.shuffle(Array.from('abcdefghijklmnopqrstuvwxyz0123456789')).slice(0,core.randi(4,9));
+  const expected = core.sample(labels);
+  document.querySelector('#query').textContent = 'Expand the menu and click "' + expected + '".';
+  const toggle = document.querySelector('#open');
+  const buttons = labels.map((label, i) => {
+    const button = document.createElement('button');
+    button.textContent = label;
+    const angle = i * 2 * Math.PI / labels.length;
+    button.style.transform = 'translate(' + 104*Math.sin(angle) + 'px,' + -104*Math.cos(angle) + 'px)';
+    button.hidden = true;
+    button.onclick = () => core.endEpisode(label === expected ? 1 : -1);
+    toggle.after(button);
+    return button;
+  });
+  toggle.onclick = () => {
+    const expanded = toggle.getAttribute('aria-expanded') !== 'true';
+    toggle.setAttribute('aria-expanded', String(expanded));
+    toggle.textContent = expanded ? '−' : '+';
+    for (const button of buttons) button.hidden = !expanded;
+  };
+}
+core.startEpisode();
+</script>

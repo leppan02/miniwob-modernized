@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Recipe Finder Task</title>
+<link rel="stylesheet" type="text/css" href="../core/core.css">
+<script src="../core/core.js"></script>
+<script src="../core/jquery-ui/external/jquery/jquery.js"></script>
+
+<style>
+#area { overflow: hidden; }
+#app {
+  height: 122px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+#submit-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-top: 2px solid #aaa;
+  background: #f5f5f5;
+  font-size: 12px;
+}
+#submit-bar input {
+  flex: 1;
+  font-size: 12px;
+  min-width: 0;
+  width: auto !important;
+}
+.screen-header {
+  height: 22px; line-height: 22px;
+  background: #4a90d9; color: #fff;
+  padding: 0 6px; font-size: 12px; font-weight: bold;
+}
+#back-btn { cursor: pointer; margin-right: 6px; font-size: 14px; }
+#back-btn:hover { text-decoration: underline; }
+.list-row {
+  padding: 4px 8px;
+  border-bottom: 1px solid #ddd;
+  font-size: 12px; cursor: pointer;
+}
+.list-row:hover { background: #e8f0fe; }
+#recipe-detail { padding: 6px 8px; font-size: 12px; }
+#recipe-detail .field { margin-bottom: 4px; }
+#recipe-detail .label { color: #666; }
+</style>
+
+<script>
+core.EPISODE_MAX_TIME = 20000;
+
+var CUISINES = ['Italian', 'Asian', 'American', 'Mexican', 'Mediterranean'];
+var RECIPE_NAMES = [
+  'Spaghetti Bolognese', 'Margherita Pizza', 'Risotto', 'Tiramisu', 'Bruschetta',
+  'Sushi Rolls', 'Pad Thai', 'Dumplings', 'Fried Rice', 'Ramen',
+  'BBQ Ribs', 'Mac and Cheese', 'Pancakes', 'Cheeseburger', 'Buffalo Wings',
+  'Tacos', 'Guacamole', 'Enchiladas', 'Quesadillas', 'Nachos',
+  'Hummus', 'Falafel', 'Greek Salad', 'Moussaka', 'Shakshuka'
+];
+
+var cuisineRecipes = {};
+var targetRecipe = null;
+
+var showMain = function() {
+  $('#app').html('<div class="screen-header">Cuisines</div><div id="list"></div>');
+  for (var ci = 0; ci < CUISINES.length; ci++) {
+    (function(cuisine) {
+      $('<div class="list-row"></div>').text(cuisine)
+        .on('click', function() { showCuisine(cuisine); })
+        .appendTo('#list');
+    })(CUISINES[ci]);
+  }
+};
+
+var showCuisine = function(cuisine) {
+  $('#app').html(
+    '<div class="screen-header"><span id="back-btn">&#8592;</span>' + cuisine + '</div>' +
+    '<div id="list"></div>'
+  );
+  $('#back-btn').on('click', function() { showMain(); });
+  var recipes = cuisineRecipes[cuisine];
+  for (var ri = 0; ri < recipes.length; ri++) {
+    (function(recipe) {
+      $('<div class="list-row"></div>').text(recipe.name)
+        .on('click', function() { showRecipe(cuisine, recipe); })
+        .appendTo('#list');
+    })(recipes[ri]);
+  }
+};
+
+var showRecipe = function(cuisine, recipe) {
+  $('#app').html(
+    '<div class="screen-header"><span id="back-btn">&#8592;</span>' + recipe.name + '</div>' +
+    '<div id="recipe-detail">' +
+      '<div class="field"><span class="label">Cuisine: </span>' + cuisine + '</div>' +
+      '<div class="field"><span class="label">Ingredients: </span>' + recipe.ingredients + '</div>' +
+      '<div class="field"><span class="label">Steps: </span>' + recipe.steps + '</div>' +
+      '<div class="field"><span class="label">Time: </span>' + recipe.time + ' min</div>' +
+    '</div>'
+  );
+  $('#back-btn').on('click', function() { showCuisine(cuisine); });
+};
+
+var genProblem = function() {
+  cuisineRecipes = {};
+  var allNames = core.shuffle(RECIPE_NAMES.slice());
+  var idx = 0;
+  for (var ci = 0; ci < CUISINES.length; ci++) {
+    var cuisine = CUISINES[ci];
+    cuisineRecipes[cuisine] = [];
+    var count = core.randi(4, 6);
+    for (var ri = 0; ri < count; ri++) {
+      cuisineRecipes[cuisine].push({
+        name: allNames[idx % allNames.length],
+        ingredients: core.randi(3, 16),
+        steps: core.randi(3, 13),
+        time: core.randi(10, 61)
+      });
+      idx++;
+    }
+  }
+
+  var targetCuisine = core.sample(CUISINES);
+  var recipes = cuisineRecipes[targetCuisine];
+  targetRecipe = recipes[0];
+  for (var i = 1; i < recipes.length; i++) {
+    if (recipes[i].ingredients < targetRecipe.ingredients) targetRecipe = recipes[i];
+  }
+
+  $('#query').html(
+    'Find the recipe with the fewest ingredients in <b>' + targetCuisine +
+    '</b> and submit its number of steps.'
+  );
+
+  $('#area').html(
+    '<div id="app"></div>' +
+    '<div id="submit-bar">' +
+      '<span>Steps:</span>' +
+      '<input type="text" id="val-input" placeholder="...">' +
+      '<button id="submit-btn">Submit</button>' +
+    '</div>'
+  );
+
+  showMain();
+
+  $('#area').off('click');
+  $('#area').on('click', '#submit-btn', function() {
+    var val = $('#val-input').val().trim();
+    if (val === String(targetRecipe.steps)) {
+      core.endEpisode(1, true);
+    } else {
+      core.endEpisode(-1, false);
+    }
+  });
+};
+
+window.onload = function() { core.startEpisode(); };
+</script>
+</head>
+<body>
+<div id="wrap">
+  <div id="query"></div>
+  <div id="area"></div>
+</div>
+</body>
+</html>

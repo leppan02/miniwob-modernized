@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Flight Search Task</title>
+<link rel="stylesheet" type="text/css" href="../core/core.css">
+<script src="../core/core.js"></script>
+<script src="../core/jquery-ui/external/jquery/jquery.js"></script>
+
+<style>
+#area {
+  overflow: hidden;
+}
+#app {
+  height: 122px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+#submit-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-top: 2px solid #aaa;
+  background: #f5f5f5;
+  font-size: 12px;
+}
+#val-input { flex: 1; font-size: 12px; min-width: 0; width: auto !important; }
+#submit-btn { font-size: 12px; padding: 2px 8px; white-space: nowrap; }
+
+.screen-header {
+  height: 22px; line-height: 22px;
+  background: #4a90d9; color: #fff;
+  padding: 0 6px; font-size: 12px; font-weight: bold;
+  position: sticky; top: 0; z-index: 2;
+}
+#back-btn {
+  cursor: pointer; margin-right: 6px; font-size: 14px;
+}
+#back-btn:hover { text-decoration: underline; }
+
+.list-row {
+  padding: 4px 8px;
+  border-bottom: 1px solid #ddd;
+  font-size: 12px;
+  cursor: pointer;
+}
+.list-row:hover { background: #e8f0fe; }
+
+#flight-table {
+  width: 100%; font-size: 11px; border-collapse: collapse; table-layout: fixed;
+}
+#flight-table col.col-code    { width: 30%; }
+#flight-table col.col-airline { width: 42%; }
+#flight-table col.col-price   { width: 28%; }
+#flight-table thead tr { position: sticky; top: 22px; z-index: 1; }
+#flight-table th {
+  background: #eee; padding: 3px 4px;
+  border-bottom: 2px solid #bbb; text-align: left;
+  overflow: hidden; white-space: nowrap;
+}
+#flight-table td {
+  padding: 3px 4px; border-bottom: 1px solid #eee;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+</style>
+
+<script>
+core.EPISODE_MAX_TIME = 20000;
+
+var DESTINATIONS = ['Tokyo', 'Paris', 'London', 'Dubai', 'Sydney'];
+var AIRLINES = ['SkyAir', 'BlueLine', 'FastJet', 'AirNova', 'SunWings', 'NorthJet'];
+
+var showMain = function(catalog) {
+  $('#app').html(
+    '<div class="screen-header">Destinations</div>' +
+    '<div id="dest-list"></div>'
+  );
+  for (var di = 0; di < DESTINATIONS.length; di++) {
+    (function(dest) {
+      var row = $('<div class="list-row"></div>').text(dest);
+      row.on('click', function() { showFlights(catalog, dest); });
+      $('#dest-list').append(row);
+    })(DESTINATIONS[di]);
+  }
+};
+
+var showFlights = function(catalog, dest) {
+  var flights = catalog[dest];
+  var rows = '';
+  for (var i = 0; i < flights.length; i++) {
+    var f = flights[i];
+    rows += '<tr><td>' + f.code + '</td><td>' + f.airline + '</td><td>$' + f.price + '</td></tr>';
+  }
+  $('#app').html(
+    '<div class="screen-header"><span id="back-btn">&#8592;</span>' + dest + '</div>' +
+    '<table id="flight-table">' +
+      '<colgroup><col class="col-code"><col class="col-airline"><col class="col-price"></colgroup>' +
+      '<thead><tr><th>Code</th><th>Airline</th><th>Price</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody>' +
+    '</table>'
+  );
+  $('#back-btn').on('click', function() { showMain(catalog); });
+};
+
+var genProblem = function() {
+  $('#area').html(
+    '<div id="app"></div>' +
+    '<div id="submit-bar">' +
+      '<span>Code:</span>' +
+      '<input type="text" id="val-input" placeholder="...">' +
+      '<button id="submit-btn">Submit</button>' +
+    '</div>'
+  );
+
+  var catalog = {};
+  for (var d = 0; d < DESTINATIONS.length; d++) {
+    var dest = DESTINATIONS[d];
+    var count = core.randi(3, 6);
+    catalog[dest] = [];
+    for (var f = 0; f < count; f++) {
+      var airline = core.sample(AIRLINES);
+      var prefix = airline.substring(0, 2).toUpperCase();
+      catalog[dest].push({
+        code: prefix + core.randi(100, 999),
+        airline: airline,
+        price: core.randi(150, 800),
+        seats: core.randi(0, 50)
+      });
+    }
+  }
+
+  var targetDest = core.sample(DESTINATIONS);
+  var flights = catalog[targetDest];
+  var targetFlight = flights[0];
+  for (var i = 1; i < flights.length; i++) {
+    if (flights[i].price < targetFlight.price) {
+      targetFlight = flights[i];
+    }
+  }
+
+  $('#query').html(
+    'Find the cheapest flight to <b>' + targetDest + '</b> and submit its flight code.'
+  );
+
+  showMain(catalog);
+
+  $('#submit-btn').on('click', function() {
+    var val = $('#val-input').val().trim();
+    if (val === targetFlight.code) {
+      core.endEpisode(1, true);
+    } else {
+      core.endEpisode(-1, false);
+    }
+  });
+};
+
+window.onload = function() { core.startEpisode(); };
+</script>
+</head>
+<body>
+<div id="wrap">
+  <div id="query"></div>
+  <div id="area"></div>
+</div>
+</body>
+</html>

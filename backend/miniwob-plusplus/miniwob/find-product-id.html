@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Find Product ID Task</title>
+<link rel="stylesheet" type="text/css" href="../core/core.css">
+<script src="../core/core.js"></script>
+<script src="../core/jquery-ui/external/jquery/jquery.js"></script>
+
+<style>
+#area {
+  overflow: hidden;
+}
+#app {
+  height: 122px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+#submit-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-top: 2px solid #aaa;
+  background: #f5f5f5;
+  font-size: 12px;
+}
+#id-input { flex: 1; font-size: 12px; min-width: 0; width: auto !important; }
+#submit-btn { font-size: 12px; padding: 2px 8px; white-space: nowrap; }
+
+.screen-header {
+  height: 22px; line-height: 22px;
+  background: #4a90d9; color: #fff;
+  padding: 0 6px; font-size: 12px; font-weight: bold;
+}
+#back-btn {
+  cursor: pointer; margin-right: 6px; font-size: 14px;
+}
+#back-btn:hover { text-decoration: underline; }
+
+.category-row {
+  padding: 4px 8px;
+  border-bottom: 1px solid #ddd;
+  cursor: pointer; font-size: 12px;
+}
+.category-row:hover { background: #e8f0fe; }
+
+#detail-table { width: 100%; font-size: 11px; border-collapse: collapse; }
+#detail-table th {
+  background: #eee; padding: 3px 5px;
+  border-bottom: 2px solid #bbb; text-align: left;
+}
+#detail-table td { padding: 3px 5px; border-bottom: 1px solid #eee; }
+</style>
+
+<script>
+core.EPISODE_MAX_TIME = 20000;
+
+var PRODUCT_NAMES = [
+  'Widget Pro', 'Gadget Ultra', 'Device Plus', 'Tool Max', 'System Core',
+  'Unit Base', 'Power Kit', 'Nano Drive', 'Turbo Pack', 'Alpha Gear',
+  'Beta Module', 'Delta Sensor', 'Sigma Board', 'Omega Link', 'Flux Core',
+  'Hydra Pack', 'Vortex Unit', 'Apex Drive', 'Prime Kit', 'Nova Board'
+];
+var CATEGORIES = ['Electronics', 'Tools', 'Software', 'Hardware', 'Accessories'];
+
+var showMain = function(catalog) {
+  $('#app').html(
+    '<div class="screen-header">Categories</div>' +
+    '<div id="category-list"></div>'
+  );
+  for (var ci = 0; ci < CATEGORIES.length; ci++) {
+    (function(cat) {
+      var row = $('<div class="category-row"></div>').text(cat);
+      row.on('click', function() { showDetail(catalog, cat); });
+      $('#category-list').append(row);
+    })(CATEGORIES[ci]);
+  }
+};
+
+var showDetail = function(catalog, cat) {
+  var prods = catalog[cat];
+  var rows = '';
+  for (var i = 0; i < prods.length; i++) {
+    rows += '<tr><td>' + prods[i].name + '</td><td>$' + prods[i].price + '</td><td>' + prods[i].id + '</td></tr>';
+  }
+  $('#app').html(
+    '<div class="screen-header"><span id="back-btn">&#8592;</span>' + cat + '</div>' +
+    '<table id="detail-table"><tr><th>Name</th><th>Price</th><th>ID</th></tr>' + rows + '</table>'
+  );
+  $('#back-btn').on('click', function() { showMain(catalog); });
+};
+
+var genProblem = function() {
+  $('#area').html(
+    '<div id="app"></div>' +
+    '<div id="submit-bar">' +
+      '<span>ID:</span>' +
+      '<input type="text" id="id-input" placeholder="...">' +
+      '<button id="submit-btn">Submit</button>' +
+    '</div>'
+  );
+
+  // Assign 3-4 products per category with random price and ID
+  var shuffled = core.shuffle(PRODUCT_NAMES.slice());
+  var catalog = {};
+  var idx = 0;
+  for (var c = 0; c < CATEGORIES.length; c++) {
+    var count = core.randi(3, 5);
+    catalog[CATEGORIES[c]] = [];
+    for (var p = 0; p < count; p++) {
+      catalog[CATEGORIES[c]].push({
+        name: shuffled[idx % shuffled.length],
+        price: core.randi(5, 100),
+        id: core.randi(100, 1000)
+      });
+      idx++;
+    }
+  }
+
+  // Pick target: random category + cheapest or most expensive
+  var targetCategory = core.sample(CATEGORIES);
+  var cheapest = core.randi(0, 2) === 0;
+  var products = catalog[targetCategory];
+  var targetProduct = products[0];
+  for (var i = 1; i < products.length; i++) {
+    if (cheapest ? products[i].price < targetProduct.price
+                 : products[i].price > targetProduct.price) {
+      targetProduct = products[i];
+    }
+  }
+
+  $('#query').html(
+    'Find the ID of the <b>' + (cheapest ? 'cheapest' : 'most expensive') +
+    '</b> product in <b>' + targetCategory + '</b> and submit it.'
+  );
+
+  showMain(catalog);
+
+  $('#submit-btn').on('click', function() {
+    var val = $('#id-input').val().trim();
+    if (val === String(targetProduct.id)) {
+      core.endEpisode(1, true);
+    } else {
+      core.endEpisode(-1, false);
+    }
+  });
+};
+
+window.onload = function() { core.startEpisode(); };
+</script>
+</head>
+<body>
+<div id="wrap">
+  <div id="query"></div>
+  <div id="area"></div>
+</div>
+</body>
+</html>

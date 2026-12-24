@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Shopping Cart Task</title>
+<link rel="stylesheet" type="text/css" href="../core/core.css">
+<script src="../core/core.js"></script>
+<script src="../core/jquery-ui/external/jquery/jquery.js"></script>
+
+<style>
+#area { overflow: hidden; }
+#app {
+  height: 130px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+#cart-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 4px 6px;
+  border-top: 2px solid #aaa;
+  background: #f5f5f5;
+}
+#view-cart-btn {
+  font-size: 12px; padding: 2px 8px;
+  background: #4a90d9; color: #fff;
+  border: none; cursor: pointer; border-radius: 3px;
+}
+#view-cart-btn:hover { background: #357abd; }
+
+.screen-header {
+  height: 22px; line-height: 22px;
+  background: #4a90d9; color: #fff;
+  padding: 0 6px; font-size: 12px; font-weight: bold;
+}
+#back-btn { cursor: pointer; margin-right: 6px; font-size: 14px; }
+#back-btn:hover { text-decoration: underline; }
+
+.list-row {
+  padding: 4px 8px;
+  border-bottom: 1px solid #ddd;
+  font-size: 12px; cursor: pointer;
+}
+.list-row:hover { background: #e8f0fe; }
+
+#item-detail { padding: 6px 8px; font-size: 12px; }
+#item-detail .field { margin-bottom: 4px; }
+#item-detail .label { color: #666; }
+#item-detail .acc-value { font-weight: bold; color: #c0392b; cursor: pointer; text-decoration: underline; }
+#item-detail .acc-value:hover { color: #e74c3c; }
+#add-to-cart-btn {
+  margin-top: 6px;
+  font-size: 12px; padding: 3px 10px;
+  background: #27ae60; color: #fff;
+  border: none; cursor: pointer; border-radius: 3px;
+}
+#add-to-cart-btn.added { background: #aaa; cursor: default; }
+
+.cart-item { padding: 3px 8px; border-bottom: 1px solid #eee; font-size: 12px; }
+.cart-empty { padding: 8px; font-size: 12px; color: #999; text-align: center; }
+#purchase-btn {
+  display: block; width: calc(100% - 16px);
+  margin: 6px 8px;
+  font-size: 12px; padding: 4px;
+  background: #e74c3c; color: #fff;
+  border: none; cursor: pointer; border-radius: 3px;
+}
+#purchase-btn:hover { background: #c0392b; }
+</style>
+
+<script>
+core.EPISODE_MAX_TIME = 30000;
+
+var PRODUCT_NAMES = [
+  'Widget Pro', 'Gadget Ultra', 'Device Plus', 'Tool Max', 'System Core',
+  'Unit Base', 'Power Kit', 'Nano Drive', 'Turbo Pack', 'Alpha Gear',
+  'Beta Module', 'Delta Sensor', 'Sigma Board', 'Omega Link', 'Flux Core',
+  'Hydra Pack', 'Vortex Unit', 'Apex Drive', 'Prime Kit', 'Nova Board'
+];
+var ACCESSORY_NAMES = [
+  'USB Cable', 'Power Adapter', 'HDMI Cable', 'Carrying Case',
+  'Bluetooth Dongle', 'Memory Card', 'Docking Station', 'Screen Protector',
+  'Stylus Pen', 'Wireless Charger', 'Cooling Pad', 'Cable Organizer'
+];
+var PRODUCT_CATEGORIES = ['Electronics', 'Tools', 'Software', 'Hardware'];
+var ALL_CATEGORIES = PRODUCT_CATEGORIES.concat(['Accessories']);
+
+var cart = [];
+
+var isInCart = function(name) {
+  for (var i = 0; i < cart.length; i++) { if (cart[i] === name) return true; }
+  return false;
+};
+
+var updateCartBtn = function() {
+  $('#view-cart-btn').text(cart.length > 0 ? 'View Cart (' + cart.length + ')' : 'View Cart');
+};
+
+var showMain = function(catalog) {
+  $('#app').html('<div class="screen-header">Categories</div><div id="list"></div>');
+  for (var ci = 0; ci < ALL_CATEGORIES.length; ci++) {
+    (function(cat) {
+      $('<div class="list-row"></div>').text(cat)
+        .on('click', function() { showCategory(catalog, cat); })
+        .appendTo('#list');
+    })(ALL_CATEGORIES[ci]);
+  }
+};
+
+var showCategory = function(catalog, cat) {
+  $('#app').html(
+    '<div class="screen-header"><span id="back-btn">&#8592;</span>' + cat + '</div>' +
+    '<div id="list"></div>'
+  );
+  $('#back-btn').on('click', function() { showMain(catalog); });
+  var prods = catalog[cat];
+  for (var pi = 0; pi < prods.length; pi++) {
+    (function(product) {
+      $('<div class="list-row"></div>').text(product.name)
+        .on('click', function() { showDetail(catalog, cat, product); })
+        .appendTo('#list');
+    })(prods[pi]);
+  }
+};
+
+var showDetail = function(catalog, cat, product, onBack) {
+  var inCart = isInCart(product.name);
+  var accField = product.accessories
+    ? '<div class="field"><span class="label">Required accessories: </span>' +
+        product.accessories.map(function(a) {
+          return '<span class="acc-value" data-acc="' + a + '">' + a + '</span>';
+        }).join(', ') +
+      '</div>'
+    : '';
+  $('#app').html(
+    '<div class="screen-header"><span id="back-btn">&#8592;</span>' + product.name + '</div>' +
+    '<div id="item-detail">' +
+      '<div class="field"><span class="label">Category: </span>' + cat + '</div>' +
+      '<div class="field"><span class="label">Price: </span>$' + product.price + '</div>' +
+      accField +
+      '<button id="add-to-cart-btn" class="' + (inCart ? 'added' : '') + '">' +
+        (inCart ? 'Added to cart' : 'Add to cart') +
+      '</button>' +
+    '</div>'
+  );
+  $('#back-btn').on('click', onBack || function() { showCategory(catalog, cat); });
+  $('#item-detail .acc-value').on('click', function() {
+    var accName = $(this).attr('data-acc');
+    var accs = catalog['Accessories'];
+    for (var i = 0; i < accs.length; i++) {
+      if (accs[i].name === accName) {
+        showDetail(catalog, 'Accessories', accs[i], function() {
+          showDetail(catalog, cat, product, onBack);
+        });
+        return;
+      }
+    }
+  });
+  if (!inCart) {
+    $('#add-to-cart-btn').on('click', function() {
+      cart.push(product.name);
+      $(this).text('Added to cart').addClass('added').off('click');
+      updateCartBtn();
+    });
+  }
+};
+
+var showCart = function(catalog) {
+  var items = cart.length > 0
+    ? cart.map(function(n) { return '<div class="cart-item">' + n + '</div>'; }).join('')
+    : '<div class="cart-empty">Cart is empty</div>';
+  $('#app').html(
+    '<div class="screen-header"><span id="back-btn">&#8592;</span>Cart</div>' +
+    '<div id="cart-list">' + items + '</div>' +
+    '<button id="purchase-btn">Purchase</button>'
+  );
+  $('#back-btn').on('click', function() { showMain(catalog); });
+};
+
+var genProblem = function() {
+  cart = [];
+
+  $('#area').html(
+    '<div id="app"></div>' +
+    '<div id="cart-bar"><button id="view-cart-btn">View Cart</button></div>'
+  );
+
+  // Generate accessories (products in Accessories category)
+  var accNames = core.shuffle(ACCESSORY_NAMES.slice()).slice(0, 6);
+  var catalog = {
+    'Accessories': accNames.map(function(n) {
+      return { name: n, price: core.randi(5, 50) };
+    })
+  };
+
+  // Generate products with 1-3 required accessories each
+  var shuffled = core.shuffle(PRODUCT_NAMES.slice());
+  var idx = 0;
+  for (var c = 0; c < PRODUCT_CATEGORIES.length; c++) {
+    var cat = PRODUCT_CATEGORIES[c];
+    catalog[cat] = [];
+    for (var p = 0; p < core.randi(3, 5); p++) {
+      var numAcc = core.randi(1, 4);
+      catalog[cat].push({
+        name: shuffled[idx % shuffled.length],
+        price: core.randi(10, 100),
+        accessories: core.shuffle(accNames.slice()).slice(0, numAcc)
+      });
+      idx++;
+    }
+  }
+
+  // Pick one target product
+  var targetCategory = core.sample(PRODUCT_CATEGORIES);
+  var targetProduct = core.sample(catalog[targetCategory]);
+  // required = the product itself + all its accessories
+  var required = [targetProduct.name].concat(targetProduct.accessories);
+
+  $('#query').html('Buy <b>' + targetProduct.name + '</b> from <b>' + targetCategory + '</b> and all its required accessories.');
+
+  showMain(catalog);
+  updateCartBtn();
+
+  $('#area').off('click');
+  $('#area').on('click', '#view-cart-btn', function() { showCart(catalog); });
+  $('#area').on('click', '#purchase-btn', function() {
+    // Check all required items are present
+    var allPresent = true;
+    for (var i = 0; i < required.length; i++) {
+      if (!isInCart(required[i])) { allPresent = false; break; }
+    }
+    // Check no incorrect items were added
+    var hasWrong = false;
+    for (var j = 0; j < cart.length; j++) {
+      var inRequired = false;
+      for (var k = 0; k < required.length; k++) {
+        if (cart[j] === required[k]) { inRequired = true; break; }
+      }
+      if (!inRequired) { hasWrong = true; break; }
+    }
+    var reward = hasWrong ? 0 : (allPresent ? 1 : -1);
+    core.endEpisode(reward, allPresent && !hasWrong);
+  });
+};
+
+window.onload = function() { core.startEpisode(); };
+</script>
+</head>
+<body>
+<div id="wrap">
+  <div id="query"></div>
+  <div id="area"></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.py[cod]
+dist/
+harness_screenshots/
+harness_run.html
+harness_timeline.html
+.ruff_cache/

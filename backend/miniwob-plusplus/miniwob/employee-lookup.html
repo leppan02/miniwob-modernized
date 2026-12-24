@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Employee Lookup Task</title>
+<link rel="stylesheet" type="text/css" href="../core/core.css">
+<script src="../core/core.js"></script>
+<script src="../core/jquery-ui/external/jquery/jquery.js"></script>
+
+<style>
+#area {
+  overflow: hidden;
+}
+#app {
+  height: 122px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+#submit-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-top: 2px solid #aaa;
+  background: #f5f5f5;
+  font-size: 12px;
+}
+#val-input { flex: 1; font-size: 12px; min-width: 0; width: auto !important; }
+#submit-btn { font-size: 12px; padding: 2px 8px; white-space: nowrap; }
+
+.screen-header {
+  height: 22px; line-height: 22px;
+  background: #4a90d9; color: #fff;
+  padding: 0 6px; font-size: 12px; font-weight: bold;
+}
+#back-btn {
+  cursor: pointer; margin-right: 6px; font-size: 14px;
+}
+#back-btn:hover { text-decoration: underline; }
+
+.list-row {
+  padding: 4px 8px;
+  border-bottom: 1px solid #ddd;
+  font-size: 12px;
+  cursor: pointer;
+}
+.list-row:hover { background: #e8f0fe; }
+
+#detail-table { width: 100%; font-size: 11px; border-collapse: collapse; table-layout: fixed; }
+#detail-table col.col-lbl { width: 38%; }
+#detail-table col.col-val { width: 62%; }
+#detail-table th {
+  background: #eee; padding: 3px 5px;
+  border-bottom: 2px solid #bbb; text-align: left;
+}
+#detail-table td {
+  padding: 3px 5px; border-bottom: 1px solid #eee;
+  overflow-wrap: break-word; word-break: break-all;
+}
+</style>
+
+<script>
+core.EPISODE_MAX_TIME = 20000;
+
+var DEPARTMENTS = ['Engineering', 'Marketing', 'Sales', 'HR', 'Finance'];
+var FIRST_NAMES = ['Alice', 'Bob', 'Carol', 'Dan', 'Eve', 'Frank', 'Grace', 'Henry', 'Iris', 'Jack', 'Karen', 'Leo', 'Maya', 'Nate', 'Olivia', 'Paul', 'Quinn', 'Rosa', 'Sam', 'Tara'];
+var LAST_NAMES = ['Adams', 'Baker', 'Clark', 'Davis', 'Evans', 'Ford', 'Grant', 'Hill', 'Irwin', 'Jones', 'King', 'Lee', 'Moore', 'Nash', 'Owen', 'Park', 'Reed', 'Smith', 'Turner', 'Webb'];
+
+var showMain = function(org) {
+  $('#app').html(
+    '<div class="screen-header">Departments</div>' +
+    '<div id="dept-list"></div>'
+  );
+  for (var di = 0; di < DEPARTMENTS.length; di++) {
+    (function(dept) {
+      var row = $('<div class="list-row"></div>').text(dept);
+      row.on('click', function() { showDept(org, dept); });
+      $('#dept-list').append(row);
+    })(DEPARTMENTS[di]);
+  }
+};
+
+var showDept = function(org, dept) {
+  var emps = org[dept];
+  $('#app').html(
+    '<div class="screen-header"><span id="back-btn">&#8592;</span>' + dept + '</div>' +
+    '<div id="emp-list"></div>'
+  );
+  for (var ei = 0; ei < emps.length; ei++) {
+    (function(emp) {
+      var row = $('<div class="list-row"></div>').text(emp.name);
+      row.on('click', function() { showEmployee(org, dept, emp); });
+      $('#emp-list').append(row);
+    })(emps[ei]);
+  }
+  $('#back-btn').on('click', function() { showMain(org); });
+};
+
+var showEmployee = function(org, dept, emp) {
+  $('#app').html(
+    '<div class="screen-header"><span id="back-btn">&#8592;</span>' + emp.name + '</div>' +
+    '<table id="detail-table">' +
+      '<colgroup><col class="col-lbl"><col class="col-val"></colgroup>' +
+      '<tr><td>Department</td><td>' + emp.dept + '</td></tr>' +
+      '<tr><td>Phone</td><td>' + emp.phone + '</td></tr>' +
+      '<tr><td>Email</td><td>' + emp.email + '</td></tr>' +
+    '</table>'
+  );
+  $('#back-btn').on('click', function() { showDept(org, dept); });
+};
+
+var genProblem = function() {
+  $('#area').html(
+    '<div id="app"></div>' +
+    '<div id="submit-bar">' +
+      '<input type="text" id="val-input" placeholder="...">' +
+      '<button id="submit-btn">Submit</button>' +
+    '</div>'
+  );
+
+  var shuffledFirst = core.shuffle(FIRST_NAMES.slice());
+  var shuffledLast = core.shuffle(LAST_NAMES.slice());
+  var org = {};
+  var idx = 0;
+  for (var d = 0; d < DEPARTMENTS.length; d++) {
+    var dept = DEPARTMENTS[d];
+    var count = core.randi(4, 6);
+    org[dept] = [];
+    for (var e = 0; e < count; e++) {
+      var first = shuffledFirst[idx % shuffledFirst.length];
+      var last = shuffledLast[idx % shuffledLast.length];
+      var phone = core.randi(100, 999) + '-' + core.randi(1000, 9999);
+      var email = 'emp' + core.randi(1000, 9999) + '@corp.com';
+      org[dept].push({
+        name: first + ' ' + last,
+        dept: dept,
+        phone: phone,
+        email: email
+      });
+      idx++;
+    }
+  }
+
+  var targetDept = core.sample(DEPARTMENTS);
+  var targetEmp = core.sample(org[targetDept]);
+  var askPhone = core.randi(0, 2) === 0;
+
+  $('#query').html(
+    'Find the <b>' + (askPhone ? 'phone number' : 'email') + '</b> of <b>' +
+    targetEmp.name + '</b> in <b>' + targetDept + '</b> and submit it.'
+  );
+
+  showMain(org);
+
+  $('#submit-btn').on('click', function() {
+    var val = $('#val-input').val().trim();
+    var target = askPhone ? targetEmp.phone : targetEmp.email;
+    if (val === target) {
+      core.endEpisode(1, true);
+    } else {
+      core.endEpisode(-1, false);
+    }
+  });
+
+};
+
+window.onload = function() { core.startEpisode(); };
+</script>
+</head>
+<body>
+<div id="wrap">
+  <div id="query"></div>
+  <div id="area"></div>
+</div>
+</body>
+</html>
